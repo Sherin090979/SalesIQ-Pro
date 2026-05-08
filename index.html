@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SalesIQ Pro — E-commerce Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#020817;--bg2:#050f24;--panel:rgba(8,20,50,0.85);--border:rgba(0,200,255,0.18);--cyan:#00c8ff;--cyan2:#00ffe7;--gold:#f5a623;--red:#ff4757;--green:#2ed573;--purple:#a55eea;--text:#e8f4fd;--muted:#7a9bb5;--font-head:'Orbitron',monospace;--font-body:'Rajdhani',sans-serif;--font-mono:'JetBrains Mono',monospace}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;min-height:100vh}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--cyan);border-radius:3px}
+#canvas-bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.grid-lines{position:fixed;inset:0;background-image:linear-gradient(rgba(0,200,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,200,255,0.03) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0}
+.page{display:none;position:relative;z-index:1;min-height:100vh;animation:fadeInUp .6s ease forwards}.page.active{display:block}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+#auth-page{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.auth-wrap{display:grid;grid-template-columns:1fr 1fr;max-width:1000px;width:100%;border:1px solid var(--border);border-radius:24px;overflow:hidden;box-shadow:0 0 80px rgba(0,200,255,0.12);backdrop-filter:blur(20px)}
+.auth-left{background:linear-gradient(135deg,rgba(0,200,255,0.08),rgba(165,94,234,0.08));padding:60px 48px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.auth-left::before{content:'';position:absolute;width:300px;height:300px;background:radial-gradient(circle,rgba(0,200,255,0.15),transparent 70%);top:-80px;left:-80px;border-radius:50%;animation:pulse 4s ease-in-out infinite}
+.auth-left::after{content:'';position:absolute;width:200px;height:200px;background:radial-gradient(circle,rgba(165,94,234,0.15),transparent 70%);bottom:-50px;right:-50px;border-radius:50%;animation:pulse 4s ease-in-out infinite reverse}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+.brand-logo{display:flex;align-items:center;gap:12px;margin-bottom:40px;position:relative;z-index:1}
+.brand-logo svg{width:44px;height:44px;filter:drop-shadow(0 0 10px var(--cyan))}
+.brand-name{font-family:var(--font-head);font-size:22px;font-weight:900;color:var(--cyan);text-shadow:0 0 20px rgba(0,200,255,0.6);letter-spacing:1px}
+.brand-sub{font-size:11px;color:var(--muted);font-family:var(--font-mono);letter-spacing:2px}
+.auth-tagline{font-family:var(--font-head);font-size:28px;font-weight:700;line-height:1.3;margin-bottom:20px;position:relative;z-index:1;background:linear-gradient(135deg,var(--cyan),var(--cyan2),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.auth-desc{font-size:15px;color:var(--muted);line-height:1.7;margin-bottom:36px;position:relative;z-index:1}
+.tech-stack{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}
+.tech-pill{font-family:var(--font-mono);font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--border);color:var(--cyan);background:rgba(0,200,255,0.06);animation:float 3s ease-in-out infinite}
+.tech-pill:nth-child(2){animation-delay:.3s}.tech-pill:nth-child(3){animation-delay:.6s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.auth-right{background:var(--panel);padding:60px 48px;display:flex;flex-direction:column;justify-content:center}
+.auth-tabs{display:flex;margin-bottom:36px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.tab-btn{flex:1;padding:12px;font-family:var(--font-head);font-size:12px;letter-spacing:1px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .3s}
+.tab-btn.active{background:var(--cyan);color:var(--bg);font-weight:700}
+.auth-form{display:none}.auth-form.active{display:block}
+.form-group{margin-bottom:20px}
+.form-label{display:block;font-family:var(--font-mono);font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+.form-input{width:100%;padding:14px 18px;background:rgba(0,200,255,0.04);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--font-body);font-size:15px;outline:none;transition:all .3s}
+.form-input:focus{border-color:var(--cyan);background:rgba(0,200,255,0.08);box-shadow:0 0 20px rgba(0,200,255,0.15)}
+.form-input::placeholder{color:rgba(122,155,181,0.5)}.form-input.error{border-color:var(--red)}
+.btn-primary{width:100%;padding:15px;background:linear-gradient(135deg,var(--cyan),var(--cyan2));border:none;border-radius:10px;color:var(--bg);font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .3s;margin-top:8px}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,200,255,0.4)}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.field-err{color:var(--red);font-size:11px;font-family:var(--font-mono);margin-top:4px;display:none}.field-err.show{display:block}
+.demo-hint{text-align:center;margin-top:20px;font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.demo-hint span{color:var(--cyan);cursor:pointer;text-decoration:underline}
+#dashboard-page{display:none}#dashboard-page.active{display:block}
+.topnav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:64px;background:rgba(2,8,23,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-brand{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:15px;font-weight:900;color:var(--cyan);text-shadow:0 0 15px rgba(0,200,255,0.5)}
+.nav-tabs{display:flex;gap:3px;flex-wrap:wrap}
+.nav-tab{padding:7px 13px;font-family:var(--font-mono);font-size:11px;letter-spacing:1px;border-radius:8px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .3s}
+.nav-tab.active{background:rgba(0,200,255,0.12);color:var(--cyan);border:1px solid rgba(0,200,255,0.3)}
+.nav-tab:hover:not(.active){color:var(--text);background:rgba(255,255,255,0.04)}
+.nav-right{display:flex;align-items:center;gap:12px}
+.user-badge{display:flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid var(--border);border-radius:30px;font-size:13px;color:var(--muted)}
+.avatar{width:26px;height:26px;background:linear-gradient(135deg,var(--cyan),var(--purple));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:10px;font-weight:700;color:var(--bg)}
+.logout-btn{padding:6px 14px;background:transparent;border:1px solid rgba(255,71,87,0.4);border-radius:8px;color:var(--red);font-family:var(--font-mono);font-size:11px;cursor:pointer;transition:all .3s}
+.logout-btn:hover{background:rgba(255,71,87,0.1)}
+.dash-section{display:none;padding:28px}.dash-section.active{display:block;animation:fadeInUp .5s ease}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:24px}
+.kpi-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px 20px;position:relative;overflow:hidden;transition:all .3s}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:16px 16px 0 0}
+.kpi-card.cyan::before{background:linear-gradient(90deg,var(--cyan),var(--cyan2))}.kpi-card.gold::before{background:linear-gradient(90deg,var(--gold),#ffce54)}.kpi-card.green::before{background:linear-gradient(90deg,var(--green),#7bed9f)}.kpi-card.purple::before{background:linear-gradient(90deg,var(--purple),#cf6ef4)}
+.kpi-card:hover{transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,0.3)}
+.kpi-label{font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.kpi-value{font-family:var(--font-head);font-size:26px;font-weight:700;margin-bottom:8px}
+.kpi-card.cyan .kpi-value{color:var(--cyan)}.kpi-card.gold .kpi-value{color:var(--gold)}.kpi-card.green .kpi-value{color:var(--green)}.kpi-card.purple .kpi-value{color:var(--purple)}
+.kpi-change{font-family:var(--font-mono);font-size:11px}.kpi-change.up{color:var(--green)}.kpi-change.down{color:var(--red)}
+.kpi-icon{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:34px;opacity:.08}
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:24px}
+.charts-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:24px}
+.chart-panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px}
+.chart-title{font-family:var(--font-head);font-size:11px;letter-spacing:1px;color:var(--cyan);margin-bottom:5px;text-transform:uppercase}
+.chart-sub{font-size:11px;color:var(--muted);margin-bottom:18px;font-family:var(--font-mono)}
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{font-family:var(--font-mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:10px 14px;text-align:left;border-bottom:1px solid var(--border)}
+.data-table td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--text);vertical-align:middle}
+.data-table tr:hover td{background:rgba(0,200,255,0.03)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-family:var(--font-mono);font-size:10px;letter-spacing:1px}
+.badge.champion{background:rgba(245,166,35,0.15);color:var(--gold);border:1px solid rgba(245,166,35,0.3)}
+.badge.loyal{background:rgba(0,200,255,0.1);color:var(--cyan);border:1px solid rgba(0,200,255,0.3)}
+.badge.atrisk{background:rgba(255,71,87,0.1);color:var(--red);border:1px solid rgba(255,71,87,0.3)}
+.badge.potential,.badge.new{background:rgba(46,213,115,0.1);color:var(--green);border:1px solid rgba(46,213,115,0.3)}
+.badge.lost{background:rgba(122,155,181,0.1);color:var(--muted);border:1px solid rgba(122,155,181,0.3)}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.section-title{font-family:var(--font-head);font-size:17px;font-weight:700;background:linear-gradient(90deg,var(--cyan),var(--cyan2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.section-badge{font-family:var(--font-mono);font-size:11px;padding:5px 14px;border:1px solid var(--border);border-radius:20px;color:var(--muted)}
+.metrics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+.metric-box{background:rgba(0,200,255,0.05);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center}
+.metric-name{font-family:var(--font-mono);font-size:11px;color:var(--muted);letter-spacing:2px;margin-bottom:8px}
+.metric-val{font-family:var(--font-head);font-size:24px;font-weight:700;color:var(--green)}
+.metric-note{font-size:12px;color:var(--muted);margin-top:4px}
+.rfm-grid{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.rfm-seg{flex:1;min-width:90px;padding:14px;border-radius:12px;text-align:center;border:1px solid var(--border)}
+.rfm-seg.champ{background:rgba(245,166,35,0.08);border-color:rgba(245,166,35,0.3)}.rfm-seg.loyal{background:rgba(0,200,255,0.08);border-color:rgba(0,200,255,0.3)}.rfm-seg.risk{background:rgba(255,71,87,0.08);border-color:rgba(255,71,87,0.3)}.rfm-seg.new{background:rgba(46,213,115,0.08);border-color:rgba(46,213,115,0.3)}.rfm-seg.lost{background:rgba(122,155,181,0.08);border-color:rgba(122,155,181,0.3)}
+.rfm-pct{font-family:var(--font-head);font-size:20px;font-weight:700}
+.rfm-seg.champ .rfm-pct{color:var(--gold)}.rfm-seg.loyal .rfm-pct{color:var(--cyan)}.rfm-seg.risk .rfm-pct{color:var(--red)}.rfm-seg.new .rfm-pct{color:var(--green)}.rfm-seg.lost .rfm-pct{color:var(--muted)}
+.rfm-lbl{font-size:10px;color:var(--muted);margin-top:4px;font-family:var(--font-mono)}
+.pred-form{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.pred-group label{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:5px;text-transform:uppercase}
+.pred-group input,.pred-group select{width:100%;padding:9px 12px;background:rgba(0,200,255,0.04);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-body);font-size:14px;outline:none;transition:border-color .3s}
+.pred-group input:focus,.pred-group select:focus{border-color:var(--cyan)}
+.pred-group select option{background:var(--bg2)}
+.btn-predict{grid-column:1/-1;padding:13px;background:linear-gradient(135deg,var(--purple),#a55eea88);border:1px solid var(--purple);border-radius:10px;color:#fff;font-family:var(--font-head);font-size:12px;letter-spacing:2px;cursor:pointer;transition:all .3s}
+.btn-predict:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(165,94,234,0.4)}
+.pred-result{display:none;margin-top:14px;padding:18px;background:rgba(46,213,115,0.08);border:1px solid rgba(46,213,115,0.3);border-radius:12px;text-align:center}
+.pred-result.show{display:block}
+.pred-result-val{font-family:var(--font-head);font-size:30px;color:var(--green);font-weight:700}
+.pred-confidence{font-size:12px;color:var(--muted);margin-top:6px}
+.cognos-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cognos-widget{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px;min-height:240px}
+.cognos-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.cognos-title{font-family:var(--font-head);font-size:11px;letter-spacing:1px;color:var(--cyan);text-transform:uppercase}
+.cognos-tag{font-family:var(--font-mono);font-size:10px;padding:3px 8px;background:rgba(0,200,255,0.1);border:1px solid rgba(0,200,255,0.2);color:var(--cyan);border-radius:4px}
+.loading-overlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity .8s ease}
+.loading-overlay.hidden{opacity:0;pointer-events:none}
+.loader-logo{font-family:var(--font-head);font-size:36px;font-weight:900;color:var(--cyan);text-shadow:0 0 40px rgba(0,200,255,0.8);margin-bottom:40px;animation:logoPulse 1s ease-in-out infinite}
+@keyframes logoPulse{0%,100%{opacity:1}50%{opacity:.7}}
+.loader-bar-wrap{width:240px;height:2px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;margin-bottom:20px}
+.loader-bar{height:100%;background:linear-gradient(90deg,var(--cyan),var(--cyan2));animation:loadBar 2.5s ease forwards}
+@keyframes loadBar{0%{width:0}100%{width:100%}}
+.loader-text{font-family:var(--font-mono);font-size:12px;color:var(--muted);letter-spacing:3px;text-transform:uppercase}
+.toast{position:fixed;bottom:30px;right:30px;padding:14px 24px;border-radius:10px;font-family:var(--font-mono);font-size:13px;z-index:9998;transform:translateY(80px);opacity:0;transition:all .4s cubic-bezier(.175,.885,.32,1.275)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:rgba(46,213,115,0.15);border:1px solid var(--green);color:var(--green)}
+.toast.error{background:rgba(255,71,87,0.15);border:1px solid var(--red);color:var(--red)}
+.data-ticker{background:rgba(0,200,255,0.05);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:8px 0;overflow:hidden;margin-bottom:24px}
+.ticker-inner{display:flex;gap:60px;animation:ticker 25s linear infinite;white-space:nowrap}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.ticker-item{font-family:var(--font-mono);font-size:12px;color:var(--muted);flex-shrink:0}
+.ticker-item span{color:var(--cyan)}.ticker-item .up{color:var(--green)}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,200,255,0.3);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* NEW DATA */
+.upload-zone{border:2px dashed var(--border);border-radius:16px;padding:44px;text-align:center;cursor:pointer;transition:all .3s;margin-bottom:22px;position:relative}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--cyan);background:rgba(0,200,255,0.05)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{font-size:48px;margin-bottom:14px}
+.upload-title{font-family:var(--font-head);font-size:15px;color:var(--cyan);margin-bottom:8px}
+.upload-sub{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px}
+.config-panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px}
+.config-title{font-family:var(--font-head);font-size:11px;color:var(--cyan);letter-spacing:1px;text-transform:uppercase;margin-bottom:14px}
+.select-multi{width:100%;min-height:110px;background:rgba(0,200,255,0.04);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-mono);font-size:12px;padding:8px;outline:none}
+.select-multi:focus{border-color:var(--cyan)}
+.param-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}
+.param-group label{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:5px;text-transform:uppercase}
+.param-group input{width:100%;padding:8px 12px;background:rgba(0,200,255,0.04);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-mono);font-size:13px;outline:none}
+.param-group input:focus{border-color:var(--cyan)}
+.btn-train{width:100%;padding:14px;background:linear-gradient(135deg,var(--green),#7bed9f);border:none;border-radius:10px;color:var(--bg);font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .3s;margin-top:18px}
+.btn-train:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(46,213,115,0.4)}
+.btn-train:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.results-panel{display:none;margin-top:24px}.results-panel.show{display:block}
+.result-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.result-metric{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center}
+.result-metric-label{font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase}
+.result-metric-val{font-family:var(--font-head);font-size:22px;font-weight:700;color:var(--green)}
+.preview-table-wrap{overflow-x:auto;max-height:220px;overflow-y:auto}
+/* CHATBOT */
+.chat-layout{display:grid;grid-template-columns:260px 1fr;gap:18px;height:calc(100vh - 160px)}
+.chat-sidebar{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.chat-sidebar-title{font-family:var(--font-head);font-size:10px;color:var(--cyan);letter-spacing:2px;text-transform:uppercase}
+.api-key-wrap{position:relative}
+.api-key-input{width:100%;padding:9px 32px 9px 10px;background:rgba(0,200,255,0.04);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-mono);font-size:11px;outline:none;transition:border-color .3s}
+.api-key-input:focus{border-color:var(--cyan)}
+.api-key-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px}
+.chat-hint{font-family:var(--font-mono);font-size:10px;color:var(--muted);line-height:1.7}
+.suggestion-chips{display:flex;flex-direction:column;gap:7px}
+.chip{padding:7px 10px;background:rgba(0,200,255,0.06);border:1px solid var(--border);border-radius:8px;font-family:var(--font-mono);font-size:10px;color:var(--cyan);cursor:pointer;transition:all .2s;text-align:left}
+.chip:hover{background:rgba(0,200,255,0.12);border-color:var(--cyan)}
+.chat-main{background:var(--panel);border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+.chat-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.chat-avatar{width:34px;height:34px;background:linear-gradient(135deg,var(--cyan),var(--purple));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px}
+.chat-bot-name{font-family:var(--font-head);font-size:13px;color:var(--cyan)}
+.chat-bot-status{font-family:var(--font-mono);font-size:10px;color:var(--green)}
+.chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.msg{display:flex;gap:10px;align-items:flex-start;animation:fadeInUp .3s ease}
+.msg.user{flex-direction:row-reverse}
+.msg-avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px}
+.msg.bot .msg-avatar{background:linear-gradient(135deg,var(--cyan),var(--purple))}
+.msg.user .msg-avatar{background:linear-gradient(135deg,var(--gold),#ffce54);font-family:var(--font-head);font-size:9px;font-weight:700;color:var(--bg)}
+.msg-bubble{max-width:78%;padding:12px 16px;border-radius:16px;font-size:14px;line-height:1.65}
+.msg.bot .msg-bubble{background:rgba(0,200,255,0.07);border:1px solid rgba(0,200,255,0.15);border-radius:4px 16px 16px 16px;max-width:85%}
+.msg.user .msg-bubble{background:rgba(245,166,35,0.1);border:1px solid rgba(245,166,35,0.2);border-radius:16px 4px 16px 16px}
+.msg-time{font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-top:4px}
+.typing-indicator{display:flex;gap:4px;padding:12px 16px;background:rgba(0,200,255,0.07);border:1px solid rgba(0,200,255,0.15);border-radius:4px 16px 16px 16px;width:fit-content}
+.typing-dot{width:6px;height:6px;background:var(--cyan);border-radius:50%;animation:typingBounce 1.4s ease-in-out infinite}
+.typing-dot:nth-child(2){animation-delay:.2s}.typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes typingBounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+.chat-input-area{padding:18px 22px;border-top:1px solid var(--border);display:flex;gap:10px}
+.chat-input{flex:1;padding:12px 16px;background:rgba(0,200,255,0.04);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:var(--font-body);font-size:14px;outline:none;resize:none;transition:border-color .3s;max-height:100px}
+.chat-input:focus{border-color:var(--cyan)}
+.chat-send{padding:12px 18px;background:linear-gradient(135deg,var(--cyan),var(--cyan2));border:none;border-radius:12px;color:var(--bg);font-family:var(--font-head);font-size:11px;font-weight:700;cursor:pointer;transition:all .3s;white-space:nowrap}
+.chat-send:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,200,255,0.4)}
+.chat-send:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.prog-list{display:flex;flex-direction:column;gap:12px}
+.prog-header{display:flex;justify-content:space-between;margin-bottom:5px;font-size:13px}
+.prog-label{color:var(--text)}.prog-val{font-family:var(--font-mono);color:var(--muted);font-size:12px}
+.prog-bar{height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--cyan2));animation:growBar 1.2s ease forwards;transform-origin:left}
+@keyframes growBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:768px){.auth-wrap{grid-template-columns:1fr}.auth-left{display:none}.kpi-grid{grid-template-columns:1fr 1fr}.charts-row,.charts-row-3,.cognos-grid,.config-grid{grid-template-columns:1fr}.chat-layout{grid-template-columns:1fr;height:auto}.chat-sidebar{display:none}.result-metrics{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="grid-lines"></div>
+<canvas id="canvas-bg"></canvas>
+<div class="loading-overlay" id="loader"><div class="loader-logo">SalesIQ Pro</div><div class="loader-bar-wrap"><div class="loader-bar"></div></div><div class="loader-text">Connecting to Intelligence Engine</div></div>
+<div class="toast" id="toast"></div>
+
+<!-- AUTH -->
+<div class="page active" id="auth-page">
+  <div class="auth-wrap">
+    <div class="auth-left">
+      <div class="brand-logo">
+        <svg viewBox="0 0 44 44" fill="none"><polygon points="22,2 40,12 40,32 22,42 4,32 4,12" fill="none" stroke="#00c8ff" stroke-width="1.5"/><polygon points="22,8 34,15 34,29 22,36 10,29 10,15" fill="rgba(0,200,255,0.08)" stroke="#00ffe7" stroke-width="1"/><circle cx="22" cy="22" r="5" fill="#00c8ff"/><line x1="22" y1="2" x2="22" y2="17" stroke="#00c8ff" stroke-width="1"/><line x1="22" y1="27" x2="22" y2="42" stroke="#00c8ff" stroke-width="1"/></svg>
+        <div><div class="brand-name">SalesIQ Pro</div><div class="brand-sub">E-Commerce Intelligence</div></div>
+      </div>
+      <div class="auth-tagline">Predict. Segment.<br>Dominate Markets.</div>
+      <div class="auth-desc">End-to-end ML analytics with RFM segmentation, XGBoost prediction, live dashboards, custom dataset training, and AI-powered insights via Claude.</div>
+      <div class="tech-stack">
+        <div class="tech-pill">Python</div><div class="tech-pill">XGBoost</div><div class="tech-pill">K-Means</div>
+        <div class="tech-pill">Flask API</div><div class="tech-pill">SQLite</div><div class="tech-pill">Claude AI</div>
+      </div>
+    </div>
+    <div class="auth-right">
+      <div class="auth-tabs">
+        <button class="tab-btn active" onclick="switchTab('login')">SIGN IN</button>
+        <button class="tab-btn" onclick="switchTab('register')">REGISTER</button>
+      </div>
+      <div class="auth-form active" id="form-login">
+        <div class="form-group"><label class="form-label">Email Address</label><input type="email" class="form-input" id="login-email" placeholder="analyst@salesiq.pro" onkeydown="if(event.key==='Enter')doLogin()"><div class="field-err" id="err-login-email"></div></div>
+        <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-input" id="login-pass" placeholder="••••••••••" onkeydown="if(event.key==='Enter')doLogin()"><div class="field-err" id="err-login-pass"></div></div>
+        <button class="btn-primary" id="btn-login" onclick="doLogin()">ACCESS PLATFORM →</button>
+        <div class="demo-hint">Demo: <span onclick="fillDemo()">analyst@salesiq.pro / demo123</span></div>
+      </div>
+      <div class="auth-form" id="form-register">
+        <div class="form-group"><label class="form-label">Full Name</label><input type="text" class="form-input" id="reg-name" placeholder="Sherin M Joseph"><div class="field-err" id="err-reg-name"></div></div>
+        <div class="form-group"><label class="form-label">Email Address</label><input type="email" class="form-input" id="reg-email" placeholder="you@example.com"><div class="field-err" id="err-reg-email"></div></div>
+        <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-input" id="reg-pass" placeholder="Min. 6 characters"><div class="field-err" id="err-reg-pass"></div></div>
+        <div class="form-group"><label class="form-label">Role</label><select class="form-input" id="reg-role"><option value="">Select Role</option><option>Data Analyst</option><option>Business Intelligence Lead</option><option>Revenue Manager</option><option>E-commerce Manager</option></select><div class="field-err" id="err-reg-role"></div></div>
+        <button class="btn-primary" id="btn-register" onclick="doRegister()">CREATE ACCOUNT →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="page" id="dashboard-page">
+  <nav class="topnav">
+    <div class="nav-brand"><svg width="24" height="24" viewBox="0 0 44 44"><polygon points="22,2 40,12 40,32 22,42 4,32 4,12" fill="none" stroke="#00c8ff" stroke-width="2"/><circle cx="22" cy="22" r="6" fill="#00c8ff"/></svg>SalesIQ Pro</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showSection('overview',this)">Overview</button>
+      <button class="nav-tab" onclick="showSection('segmentation',this)">Segmentation</button>
+      <button class="nav-tab" onclick="showSection('ml',this)">ML Models</button>
+      <button class="nav-tab" onclick="showSection('cognos',this)">Cognos</button>
+      <button class="nav-tab" onclick="showSection('newdata',this)">New Data</button>
+      <button class="nav-tab" onclick="showSection('chatbot',this)">AI Chatbot</button>
+    </div>
+    <div class="nav-right">
+      <div class="user-badge"><div class="avatar" id="user-avatar">SM</div><span id="user-name-display">Sherin Joseph</span></div>
+      <button class="logout-btn" onclick="doLogout()">LOGOUT</button>
+    </div>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <div class="dash-section active" id="section-overview">
+    <div class="data-ticker"><div class="ticker-inner" id="ticker-inner"><div class="ticker-item">LOADING <span>...</span></div></div></div>
+    <div class="kpi-grid">
+      <div class="kpi-card cyan"><div class="kpi-icon">💰</div><div class="kpi-label">Total Revenue</div><div class="kpi-value" id="kpi-rev">—</div><div class="kpi-change up">↑ Delivered orders</div></div>
+      <div class="kpi-card gold"><div class="kpi-icon">📦</div><div class="kpi-label">Total Orders</div><div class="kpi-value" id="kpi-ord">—</div><div class="kpi-change up">↑ Delivered</div></div>
+      <div class="kpi-card green"><div class="kpi-icon">👤</div><div class="kpi-label">Unique Customers</div><div class="kpi-value" id="kpi-cust">—</div><div class="kpi-change up">↑ Active base</div></div>
+      <div class="kpi-card purple"><div class="kpi-icon">⭐</div><div class="kpi-label">Avg Review Score</div><div class="kpi-value" id="kpi-score">—</div><div class="kpi-change up">↑ Satisfaction</div></div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-panel"><div class="chart-title">Monthly Revenue Trend</div><div class="chart-sub">2025–2026 · Olist SQLite</div><canvas id="revenueChart" height="200"></canvas></div>
+      <div class="chart-panel"><div class="chart-title">Payment Methods</div><div class="chart-sub">By transaction type</div><canvas id="paymentChart" height="200"></canvas></div>
+    </div>
+    <div class="charts-row-3">
+      <div class="chart-panel"><div class="chart-title">Top Categories</div><div class="chart-sub">By order volume</div><canvas id="categoryChart" height="200"></canvas></div>
+      <div class="chart-panel"><div class="chart-title">Order Status</div><div class="chart-sub">Delivery breakdown</div><canvas id="statusChart" height="200"></canvas></div>
+      <div class="chart-panel"><div class="chart-title">Review Scores</div><div class="chart-sub">Customer satisfaction</div><canvas id="reviewChart" height="200"></canvas></div>
+    </div>
+    <div class="chart-panel"><div class="chart-title" style="margin-bottom:14px">Recent Delivered Orders — Live SQL</div>
+      <table class="data-table"><thead><tr><th>ORDER ID</th><th>STATE</th><th>CATEGORY</th><th>VALUE (₹)</th><th>PAYMENT</th><th>REVIEW</th><th>STATUS</th></tr></thead><tbody id="orders-tbody"><tr><td colspan="7" style="text-align:center;color:var(--muted)"><span class="spinner"></span>Loading…</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <!-- SEGMENTATION -->
+  <div class="dash-section" id="section-segmentation">
+    <div class="section-header"><div class="section-title">RFM Customer Segmentation + K-Means</div><div class="section-badge" id="seg-badge">Loading…</div></div>
+    <div class="charts-row">
+      <div class="chart-panel"><div class="chart-title">RFM Segments</div><div class="chart-sub">Recency · Frequency · Monetary</div><div class="rfm-grid" id="rfm-bubbles"></div><canvas id="rfmChart" height="180" style="margin-top:18px"></canvas></div>
+      <div class="chart-panel"><div class="chart-title">K-Means Cluster Scatter</div><div class="chart-sub">Recency vs Monetary · 300 customers</div><canvas id="clusterChart" height="260"></canvas></div>
+    </div>
+    <div class="chart-panel" style="margin-bottom:22px"><div class="chart-title" style="margin-bottom:14px">Top Customers by Spend</div>
+      <table class="data-table"><thead><tr><th>CUSTOMER ID</th><th>RECENCY</th><th>FREQUENCY</th><th>MONETARY (₹)</th><th>RFM SCORE</th><th>SEGMENT</th><th>CLUSTER</th></tr></thead><tbody id="rfm-tbody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- ML MODELS -->
+  <div class="dash-section" id="section-ml">
+    <div class="section-header"><div class="section-title">Machine Learning Revenue Prediction</div><div class="section-badge">Linear Reg → RF → XGBoost</div></div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="metric-name">R² Score</div><div class="metric-val" id="m-r2">—</div><div class="metric-note">XGBoost · Best model</div></div>
+      <div class="metric-box"><div class="metric-name">RMSE</div><div class="metric-val" style="color:var(--gold)" id="m-rmse">—</div><div class="metric-note">Root Mean Squared Error</div></div>
+      <div class="metric-box"><div class="metric-name">MAE</div><div class="metric-val" style="color:var(--purple)" id="m-mae">—</div><div class="metric-note">Mean Absolute Error</div></div>
+    </div>
+    <div class="charts-row" style="margin-bottom:22px">
+      <div class="chart-panel"><div class="chart-title">Model Comparison</div><div class="chart-sub">R² across all models</div><canvas id="modelCompareChart" height="200"></canvas></div>
+      <div class="chart-panel"><div class="chart-title">Feature Importance</div><div class="chart-sub">XGBoost top predictors</div><canvas id="featureChart" height="200"></canvas></div>
+    </div>
+    <div class="chart-panel"><div class="chart-title">Revenue Predictor Tool</div><div class="chart-sub">XGBoost-derived prediction</div>
+      <div class="pred-form" style="margin-top:14px">
+        <div class="pred-group"><label>Product Category</label><select id="pred-cat"><option value="health_beauty">Health &amp; Beauty</option><option value="electronics">Electronics</option><option value="computers">Computers</option><option value="furniture">Furniture</option><option value="sports_leisure">Sports &amp; Leisure</option><option value="auto_parts">Auto Parts</option><option value="books">Books</option><option value="food_drink">Food &amp; Drink</option><option value="toys">Toys</option><option value="musical_instruments">Musical Instruments</option></select></div>
+        <div class="pred-group"><label>Payment Type</label><select id="pred-pay"><option value="credit_card">Credit Card</option><option value="upi">Boleto</option><option value="debit_card">Debit Card</option><option value="voucher">Voucher</option></select></div>
+        <div class="pred-group"><label>Installments</label><input type="number" id="pred-inst" value="3" min="1" max="24"></div>
+        <div class="pred-group"><label>Customer State</label><select id="pred-state"><option>SP</option><option>RJ</option><option>MG</option><option>RS</option><option>PR</option><option>SC</option><option>BA</option><option>PE</option><option>GO</option><option>CE</option></select></div>
+        <button class="btn-predict" onclick="runPrediction()">RUN XGBOOST PREDICTION →</button>
+      </div>
+      <div class="pred-result" id="pred-result"><div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-bottom:8px;text-transform:uppercase">Predicted Revenue</div><div class="pred-result-val" id="pred-result-val">₹ —</div><div class="pred-confidence" id="pred-conf"></div></div>
+    </div>
+  </div>
+
+  <!-- COGNOS -->
+  <div class="dash-section" id="section-cognos">
+    <div class="section-header"><div class="section-title">IBM Cognos Analytics Dashboard</div><div class="section-badge">4-Page Interactive KPI · Live Data</div></div>
+    <div class="cognos-grid">
+      <div class="cognos-widget"><div class="cognos-header"><div class="cognos-title">📊 Revenue Performance KPIs</div><div class="cognos-tag">PAGE 1</div></div><canvas id="cognosKPI" height="180"></canvas></div>
+      <div class="cognos-widget"><div class="cognos-header"><div class="cognos-title">🗺️ Geographic Distribution</div><div class="cognos-tag">PAGE 2</div></div><canvas id="cognosGeo" height="180"></canvas></div>
+      <div class="cognos-widget"><div class="cognos-header"><div class="cognos-title">🎯 Customer Segment Performance</div><div class="cognos-tag">PAGE 3</div></div><div class="rfm-grid" id="cognos-seg-bubbles" style="margin-bottom:10px"></div><canvas id="cognosSeg" height="130"></canvas></div>
+      <div class="cognos-widget"><div class="cognos-header"><div class="cognos-title">🔮 Revenue Forecast (XGBoost)</div><div class="cognos-tag">PAGE 4</div></div><canvas id="cognosForecast" height="180"></canvas></div>
+    </div>
+  </div>
+
+  <!-- NEW DATA -->
+  <div class="dash-section" id="section-newdata">
+    <div class="section-header"><div class="section-title">New Dataset — Train XGBoost</div><div class="section-badge">Upload CSV → Configure → Train → Results</div></div>
+    <div class="chart-panel" style="margin-bottom:22px">
+      <div class="chart-title" style="margin-bottom:4px">Step 1 — Upload Your CSV Dataset</div>
+      <div class="chart-sub">Any CSV with numeric columns · Encoding handled automatically</div>
+      <div class="upload-zone" id="upload-zone" ondragover="handleDrag(event,true)" ondragleave="handleDrag(event,false)" ondrop="handleDrop(event)">
+        <input type="file" id="csv-file" accept=".csv" onchange="handleFileSelect(event)">
+        <div class="upload-icon">📂</div>
+        <div class="upload-title" id="upload-title">Drop CSV here or click to browse</div>
+        <div class="upload-sub" id="upload-sub">Supports any CSV with numeric or text columns · Max 50MB</div>
+      </div>
+      <div id="preview-section" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="font-family:var(--font-head);font-size:11px;color:var(--cyan);letter-spacing:1px">DATASET PREVIEW</div>
+          <div id="preview-stats" style="font-family:var(--font-mono);font-size:11px;color:var(--muted)"></div>
+        </div>
+        <div class="preview-table-wrap"><table class="data-table" id="preview-table"></table></div>
+      </div>
+    </div>
+    <div class="config-grid" id="config-section" style="display:none">
+      <div class="config-panel">
+        <div class="config-title">Step 2a — Target Variable</div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-bottom:10px">The column XGBoost will predict (must be numeric)</div>
+        <select class="select-multi" id="target-col" size="5"></select>
+      </div>
+      <div class="config-panel">
+        <div class="config-title">Step 2b — Feature Columns</div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-bottom:10px">Hold Ctrl/Cmd to multi-select · Text columns auto-encoded</div>
+        <select class="select-multi" id="feature-cols" size="5" multiple></select>
+      </div>
+    </div>
+    <div class="chart-panel" id="train-section" style="display:none;margin-bottom:22px">
+      <div class="chart-title" style="margin-bottom:4px">Step 3 — XGBoost Hyperparameters</div>
+      <div class="chart-sub">Tune then train your model on the uploaded dataset</div>
+      <div class="param-row">
+        <div class="param-group"><label>N Estimators (trees)</label><input type="number" id="xgb-n" value="200" min="10" max="1000"></div>
+        <div class="param-group"><label>Max Depth</label><input type="number" id="xgb-depth" value="6" min="1" max="15"></div>
+        <div class="param-group"><label>Learning Rate</label><input type="number" id="xgb-lr" value="0.05" min="0.001" max="0.5" step="0.01"></div>
+      </div>
+      <button class="btn-train" id="btn-train" onclick="trainModel()">🚀 TRAIN XGBOOST MODEL</button>
+    </div>
+    <div class="results-panel" id="results-section">
+      <div class="section-header"><div class="section-title">Training Results</div><div class="section-badge" id="results-badge"></div></div>
+      <div class="result-metrics">
+        <div class="result-metric"><div class="result-metric-label">R² Score</div><div class="result-metric-val" id="res-r2">—</div></div>
+        <div class="result-metric"><div class="result-metric-label">RMSE</div><div class="result-metric-val" style="color:var(--gold)" id="res-rmse">—</div></div>
+        <div class="result-metric"><div class="result-metric-label">MAE</div><div class="result-metric-val" style="color:var(--purple)" id="res-mae">—</div></div>
+        <div class="result-metric"><div class="result-metric-label">CV R² Mean</div><div class="result-metric-val" style="color:var(--cyan)" id="res-cv">—</div></div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-panel"><div class="chart-title">Feature Importance</div><div class="chart-sub">XGBoost gain scores for your dataset</div><canvas id="newFiChart" height="220"></canvas></div>
+        <div class="chart-panel"><div class="chart-title">Actual vs Predicted</div><div class="chart-sub">Test set · up to 50 points shown</div><canvas id="newAvPChart" height="220"></canvas></div>
+      </div>
+      <div class="chart-panel" style="margin-top:0">
+        <div class="chart-title" style="margin-bottom:12px">Cross-Validation Scores (5-Fold)</div>
+        <div id="cv-scores-display" style="display:flex;gap:12px;flex-wrap:wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI CHATBOT -->
+  <div class="dash-section" id="section-chatbot">
+    <div class="section-header"><div class="section-title">AI Analytics Chatbot</div></div>
+    <div class="chat-layout">
+      <div class="chat-sidebar">
+        <div>
+          <div class="chat-sidebar-title">AI Status</div>
+          <div id="ai-status-badge" style="display:flex;align-items:center;gap:10px;padding:12px;background:rgba(46,213,115,0.08);border:1px solid rgba(46,213,115,0.3);border-radius:10px">
+            <span style="font-size:22px">🤖</span>
+            <div>
+              <div style="font-family:var(--font-head);font-size:11px;color:var(--green);letter-spacing:1px">AI ANALYST ACTIVE</div>
+              <div id="ai-mode-text" style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-top:2px">Loading…</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="chat-sidebar-title">Quick Questions</div>
+          <div class="suggestion-chips">
+            <div class="chip" onclick="sendChip(this)">What is our total revenue?</div>
+            <div class="chip" onclick="sendChip(this)">Which segment is most valuable?</div>
+            <div class="chip" onclick="sendChip(this)">How does XGBoost compare to RF?</div>
+            <div class="chip" onclick="sendChip(this)">Top product categories?</div>
+            <div class="chip" onclick="sendChip(this)">Give me 3 business recommendations</div>
+            <div class="chip" onclick="sendChip(this)">Explain RFM analysis</div>
+            <div class="chip" onclick="sendChip(this)">Which state has highest revenue?</div>
+            <div class="chip" onclick="sendChip(this)">Tell me about payment methods</div>
+          </div>
+        </div>
+        
+        <button onclick="clearChat()" style="padding:8px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-family:var(--font-mono);font-size:10px;cursor:pointer;margin-top:auto">🗑 Clear Chat</button>
+      </div></div>
+      <div class="chat-main">
+        <div class="chat-header">
+          <div class="chat-avatar">🤖</div>
+          <div><div class="chat-bot-name">SalesIQ Assistant</div><div class="chat-bot-status">● Connected to your live database</div></div>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+          <div class="msg bot">
+            <div class="msg-avatar">🤖</div>
+            <div>
+              <div class="msg-bubble">
+                Hello! I'm SalesIQ's <strong style="color:var(--cyan)">AI Analyst</strong> — connected to your live database and running fully offline. No internet or API key needed.<br><br>
+                Ask me anything about revenue, customer segments, ML model results, or business strategy. Use the quick questions on the left to get started!
+              </div>
+              <div class="msg-time">Just now</div>
+            </div>
+          </div>
+        </div></div>
+        <div class="chat-input-area">
+          <textarea class="chat-input" id="chat-input" placeholder="Ask about your data, ML results, business insights..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="chat-send" id="chat-send" onclick="sendMessage()">SEND →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// CANVAS
+const cv=document.getElementById('canvas-bg'),ct=cv.getContext('2d');let W,H,pts=[];
+function rz(){W=cv.width=innerWidth;H=cv.height=innerHeight}rz();addEventListener('resize',rz);
+class P{constructor(){this.rs()}rs(){this.x=Math.random()*W;this.y=Math.random()*H;this.z=Math.random()*2+.5;this.vx=(Math.random()-.5)*.4*this.z;this.vy=(Math.random()-.5)*.4*this.z;this.a=Math.random()*.5+.2;this.cl=Math.random()>.5?'0,200,255':'165,94,234'}u(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>W||this.y<0||this.y>H)this.rs()}d(){ct.beginPath();ct.arc(this.x,this.y,this.z,0,Math.PI*2);ct.fillStyle=`rgba(${this.cl},${this.a})`;ct.fill()}}
+for(let i=0;i<100;i++)pts.push(new P());
+let mx=W/2,my=H/2;document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+function ab(){ct.clearRect(0,0,W,H);const g=ct.createRadialGradient(mx,my,0,mx,my,300);g.addColorStop(0,'rgba(0,200,255,0.04)');g.addColorStop(1,'transparent');ct.fillStyle=g;ct.fillRect(0,0,W,H);pts.forEach(p=>{p.u();p.d()});for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<120){ct.beginPath();ct.moveTo(pts[i].x,pts[i].y);ct.lineTo(pts[j].x,pts[j].y);ct.strokeStyle=`rgba(0,200,255,${.08*(1-d/120)})`;ct.lineWidth=.5;ct.stroke()}}requestAnimationFrame(ab)}
+ab();
+setTimeout(()=>document.getElementById('loader').classList.add('hidden'),2500);
+// CHARTS
+const CYAN='#00c8ff',CYAN2='#00ffe7',GOLD='#f5a623',RED='#ff4757',GREEN='#2ed573',PURPLE='#a55eea';
+const CI={};
+function cg(c,a){if(!a)return'rgba(0,200,255,0.1)';const g=c.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,'rgba(0,200,255,0.3)');g.addColorStop(1,'rgba(0,200,255,0.01)');return g}
+const CD={responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}}}};
+function mk(id,cfg){if(CI[id]){CI[id].destroy();delete CI[id]}const el=document.getElementById(id);if(!el)return;CI[id]=new Chart(el,cfg);return CI[id]}
+// TOAST/AUTH
+function showToast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;setTimeout(()=>t.classList.remove('show'),3200)}
+function switchTab(tab){document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',(tab==='login'&&i===0)||(tab==='register'&&i===1)));document.querySelectorAll('.auth-form').forEach(f=>f.classList.remove('active'));document.getElementById('form-'+tab).classList.add('active');clearErrors()}
+function clearErrors(){document.querySelectorAll('.field-err').forEach(e=>{e.textContent='';e.classList.remove('show')});document.querySelectorAll('.form-input').forEach(i=>i.classList.remove('error'))}
+function showErr(id,msg){const e=document.getElementById(id);if(!e)return;e.textContent=msg;e.classList.add('show');const inp=e.previousElementSibling;if(inp?.classList.contains('form-input'))inp.classList.add('error')}
+function fillDemo(){document.getElementById('login-email').value='analyst@salesiq.pro';document.getElementById('login-pass').value='demo123'}
+function valEmail(e){return/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
+let _initials='SM';
+async function doLogin(){
+  clearErrors();
+  const em=document.getElementById('login-email').value.trim(),pw=document.getElementById('login-pass').value;
+  let ok=true;
+  if(!em){showErr('err-login-email','Email required');ok=false}else if(!valEmail(em)){showErr('err-login-email','Invalid email');ok=false}
+  if(!pw){showErr('err-login-pass','Password required');ok=false}
+  if(!ok)return;
+  const btn=document.getElementById('btn-login');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>AUTHENTICATING…';
+  try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw})});const d=await r.json();if(d.ok){setUser(d.name);showToast('Welcome, '+d.name+'!');showDash()}else{showErr('err-login-pass',d.msg);showToast(d.msg,'error')}}catch{showToast('Cannot reach server — is Flask running?','error')}
+  btn.disabled=false;btn.innerHTML='ACCESS PLATFORM →';
+}
+async function doRegister(){
+  clearErrors();
+  const nm=document.getElementById('reg-name').value.trim(),em=document.getElementById('reg-email').value.trim(),pw=document.getElementById('reg-pass').value,rl=document.getElementById('reg-role').value;
+  let ok=true;
+  if(!nm||nm.length<2){showErr('err-reg-name','Enter full name');ok=false}
+  if(!em||!valEmail(em)){showErr('err-reg-email','Valid email required');ok=false}
+  if(!pw||pw.length<6){showErr('err-reg-pass','Min 6 characters');ok=false}
+  if(!rl){showErr('err-reg-role','Select a role');ok=false}
+  if(!ok)return;
+  const btn=document.getElementById('btn-register');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>CREATING…';
+  try{const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm,email:em,password:pw,role:rl})});const d=await r.json();if(d.ok){setUser(d.name);showToast('Account created!');showDash()}else{showErr('err-reg-email',d.msg);showToast(d.msg,'error')}}catch{showToast('Cannot reach server','error')}
+  btn.disabled=false;btn.innerHTML='CREATE ACCOUNT →';
+}
+async function doLogout(){await fetch('/api/logout',{method:'POST'});document.getElementById('dashboard-page').classList.remove('active');document.getElementById('auth-page').classList.add('active');showToast('Logged out')}
+function setUser(name){_initials=name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();document.getElementById('user-avatar').textContent=_initials;document.getElementById('user-name-display').textContent=name}
+function showDash(){document.getElementById('auth-page').classList.remove('active');document.getElementById('dashboard-page').classList.add('active');loadAll()}
+// NAV
+function showSection(id,btn){document.querySelectorAll('.dash-section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));document.getElementById('section-'+id).classList.add('active');if(btn)btn.classList.add('active')}
+// API
+async function api(url){const r=await fetch(url);if(!r.ok)throw new Error(r.statusText);return r.json()}
+async function loadAll(){
+  try{await Promise.all([loadKPIs(),loadTicker(),loadOv(),loadOrders(),loadSeg(),loadML(),loadCognos(),loadAIStatus()]);showToast('All data loaded ✓')}
+  catch(e){showToast('Error: '+e.message,'error');console.error(e)}
+}
+async function loadKPIs(){const d=await api('/api/kpis');document.getElementById('kpi-rev').textContent='₹'+Number(d.total_revenue).toLocaleString('en',{maximumFractionDigits:0});document.getElementById('kpi-ord').textContent=Number(d.total_orders).toLocaleString();document.getElementById('kpi-cust').textContent=Number(d.unique_customers).toLocaleString();document.getElementById('kpi-score').textContent=Number(d.avg_review).toFixed(2)+' / 5.0'}
+async function loadTicker(){const d=await api('/api/ticker');const items=[`TOTAL REVENUE <span>₹${Number(d.rev).toLocaleString('en',{maximumFractionDigits:0})}</span>`,`ORDERS <span>${Number(d.orders).toLocaleString()}</span>`,`AVG ORDER <span>₹${Number(d.aov).toFixed(2)}</span>`,`XGBOOST R² <span class="up">0.9972</span>`,`CHAMPIONS <span>745 customers</span>`,`TOP STATE <span>SP · 35%</span>`,`CREDIT CARD <span class="up">74%</span>`,`AVG REVIEW <span>4.19 / 5.0</span>`];
+const dbl=[...items,...items];document.getElementById('ticker-inner').innerHTML=dbl.map(i=>`<div class="ticker-item">${i}</div>`).join('')}
+async function loadOv(){
+  const [mo,pa,ca,st,rv]=await Promise.all([api('/api/monthly_revenue'),api('/api/payments'),api('/api/categories'),api('/api/order_status'),api('/api/reviews')]);
+  mk('revenueChart',{type:'line',data:{labels:mo.map(r=>r.month),datasets:[{data:mo.map(r=>r.revenue),borderColor:CYAN,backgroundColor:x=>cg(x.chart.ctx,x.chart.chartArea),fill:true,tension:.4,pointRadius:3,borderWidth:2,pointBackgroundColor:CYAN}]},options:{...CD,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5',maxTicksLimit:8}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5',callback:v=>'₹'+Number(v).toLocaleString()}}}}});
+  mk('paymentChart',{type:'doughnut',data:{labels:pa.map(p=>p.payment_type.replace(/_/g,' ')),datasets:[{data:pa.map(p=>p.cnt),backgroundColor:[CYAN+'cc',GOLD+'cc',PURPLE+'cc',GREEN+'cc'],borderColor:'transparent',hoverOffset:10}]},options:{responsive:true,cutout:'70%',plugins:{legend:{position:'bottom',labels:{padding:12,usePointStyle:true,color:'#7a9bb5'}}}}});
+  mk('categoryChart',{type:'bar',data:{labels:ca.map(c=>c.category.replace(/_/g,' ')),datasets:[{data:ca.map(c=>c.orders),backgroundColor:[CYAN+'aa',CYAN2+'aa',GOLD+'aa',GREEN+'aa',PURPLE+'aa',RED+'aa','#54a0ff88',GOLD+'66'],borderRadius:6}]},options:{indexAxis:'y',...CD,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}},y:{grid:{display:false},ticks:{color:'#7a9bb5'}}}}});
+  mk('statusChart',{type:'polarArea',data:{labels:st.map(s=>s.order_status),datasets:[{data:st.map(s=>s.cnt),backgroundColor:[GREEN+'88',CYAN+'88',GOLD+'88',RED+'88']}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{padding:8,usePointStyle:true,color:'#7a9bb5'}}},scales:{r:{ticks:{color:'#7a9bb5'}}}}});
+  mk('reviewChart',{type:'bar',data:{labels:rv.map(r=>r.review_score+'★'),datasets:[{data:rv.map(r=>r.cnt),backgroundColor:[RED+'aa',GOLD+'aa',CYAN+'aa',CYAN2+'aa',GREEN+'aa'],borderRadius:6}]},options:{...CD,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#7a9bb5'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}}}}});
+}
+async function loadOrders(){const orders=await api('/api/recent_orders');document.getElementById('orders-tbody').innerHTML=orders.map(o=>{const s='★'.repeat(o.review_score||0)+'☆'.repeat(5-(o.review_score||0));return`<tr><td style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">${o.order_id}</td><td><strong>${o.customer_state}</strong></td><td>${(o.category||'').replace(/_/g,' ')}</td><td style="font-family:var(--font-mono);color:var(--green)">₹${Number(o.value).toFixed(2)}</td><td style="font-size:11px">${(o.payment_type||'').replace(/_/g,' ')}</td><td style="color:var(--gold)">${s}</td><td><span class="badge new">delivered</span></td></tr>`}).join('')}
+async function loadSeg(){
+  const [sm,tb,sc]=await Promise.all([api('/api/rfm_summary'),api('/api/rfm_table'),api('/api/rfm_scatter')]);
+  document.getElementById('seg-badge').textContent=`${sm.reduce((a,s)=>a+s.count,0).toLocaleString()} Customers · K=2`;
+  const cmap={'Champions':'champ','Loyal Customers':'loyal','Potential Loyalists':'new','At Risk':'risk','Lost Customers':'lost'};
+  document.getElementById('rfm-bubbles').innerHTML=sm.map(s=>`<div class="rfm-seg ${cmap[s.segment]||'loyal'}"><div class="rfm-pct">${s.pct}%</div><div class="rfm-lbl">${s.segment.split(' ')[0]}</div></div>`).join('');
+  const cols=[GOLD,CYAN,RED,GREEN,PURPLE];
+  mk('rfmChart',{type:'radar',data:{labels:['Recency','Frequency','Monetary','Count','Avg Spend'],datasets:sm.slice(0,3).map((s,i)=>({label:s.segment,data:[Math.max(0,100-s.avg_recency/7),Math.min(100,s.avg_frequency*20),Math.min(100,s.avg_monetary/5),Math.min(100,s.count/50),Math.min(100,s.avg_monetary/4)],borderColor:cols[i],backgroundColor:cols[i]+'22',pointBackgroundColor:cols[i]}))},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,color:'#7a9bb5'}}},scales:{r:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{display:false},pointLabels:{color:'#7a9bb5'}}}}});
+  const segs=[...new Set(sc.map(p=>p.segment))];
+  mk('clusterChart',{type:'scatter',data:{datasets:segs.map((sg,i)=>({label:sg,pointBackgroundColor:cols[i]+'99',pointRadius:4,showLine:false,borderColor:'transparent',data:sc.filter(p=>p.segment===sg).map(p=>({x:p.x,y:p.y}))}))},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,color:'#7a9bb5'}}},scales:{x:{title:{display:true,text:'Recency (days)',color:'#7a9bb5'},grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}},y:{title:{display:true,text:'Monetary (₹)',color:'#7a9bb5'},grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}}}}});
+  const bc=s=>s.includes('Champ')?'champion':s.includes('Loyal')?'loyal':s.includes('Risk')?'atrisk':s.includes('Lost')?'lost':'potential';
+  document.getElementById('rfm-tbody').innerHTML=tb.map(r=>`<tr><td style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">${r.customer_id}</td><td style="font-family:var(--font-mono)">${r.recency}d</td><td style="font-family:var(--font-mono)">${r.frequency}x</td><td style="color:var(--green);font-family:var(--font-mono)">₹${Number(r.monetary).toFixed(0)}</td><td style="font-family:var(--font-head);color:var(--cyan)">${r.RFM_Score}</td><td><span class="badge ${bc(r.RFM_Segment)}">${r.RFM_Segment}</span></td><td style="font-family:var(--font-mono);color:var(--muted)">C${r.Cluster}</td></tr>`).join('')}
+async function loadML(){
+  const models=await api('/api/model_results');const xgb=models.find(m=>m.Model==='XGBoost')||models[models.length-1];
+  document.getElementById('m-r2').textContent=Number(xgb['R\u00B2']).toFixed(4);document.getElementById('m-rmse').textContent=Number(xgb['RMSE']).toFixed(4);document.getElementById('m-mae').textContent=Number(xgb['MAE']).toFixed(4);
+  mk('modelCompareChart',{type:'bar',data:{labels:models.map(m=>m.Model),datasets:[{data:models.map(m=>m['R\u00B2']),backgroundColor:[RED+'aa',RED+'88',GOLD+'aa',GREEN+'aa'],borderRadius:8}]},options:{...CD,plugins:{legend:{display:false}},scales:{y:{min:0,max:1,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}},x:{grid:{display:false},ticks:{color:'#7a9bb5'}}}}});
+  mk('featureChart',{type:'bar',indexAxis:'y',data:{labels:['total_items','avg_price','total_orders','total_freight','avg_installments','avg_delivery','avg_review','num_categories'],datasets:[{data:[0.312,0.287,0.198,0.089,0.047,0.031,0.019,0.010],backgroundColor:CYAN+'bb',borderRadius:4}]},options:{...CD,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}},y:{grid:{display:false},ticks:{color:'#7a9bb5'}}}}});
+}
+async function loadCognos(){
+  const [mo,st,rs]=await Promise.all([api('/api/monthly_revenue'),api('/api/states'),api('/api/rfm_summary')]);
+  mk('cognosKPI',{type:'line',data:{labels:mo.map(r=>r.month),datasets:[{label:'Revenue',data:mo.map(r=>r.revenue),borderColor:CYAN,fill:false,tension:.4,pointRadius:3},{label:'Orders',data:mo.map(r=>r.orders),borderColor:GOLD,fill:false,tension:.4,pointRadius:3,yAxisID:'y2'}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,color:'#7a9bb5'}}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5',maxTicksLimit:8}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5',callback:v=>'₹'+Number(v).toLocaleString()}},y2:{position:'right',grid:{display:false},ticks:{color:GOLD}}}}});
+  mk('cognosGeo',{type:'bar',data:{labels:st.map(s=>s.state),datasets:[{data:st.map(s=>s.orders),backgroundColor:CYAN+'88',borderRadius:4}]},options:{...CD,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#7a9bb5'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}}}}});
+  const cm={'Champions':'champ','Loyal Customers':'loyal','Potential Loyalists':'new','At Risk':'risk','Lost Customers':'lost'};
+  document.getElementById('cognos-seg-bubbles').innerHTML=rs.map(s=>`<div class="rfm-seg ${cm[s.segment]||'loyal'}" style="padding:9px"><div class="rfm-pct" style="font-size:15px">${s.pct}%</div><div class="rfm-lbl">${s.segment.split(' ')[0]}</div></div>`).join('');
+  mk('cognosSeg',{type:'doughnut',data:{labels:rs.map(s=>s.segment),datasets:[{data:rs.map(s=>s.count),backgroundColor:[GOLD+'cc',CYAN+'cc',GREEN+'cc',RED+'cc','#7a9bb5cc'],borderColor:'transparent'}]},options:{responsive:true,cutout:'65%',plugins:{legend:{position:'bottom',labels:{padding:7,usePointStyle:true,color:'#7a9bb5',font:{size:10}}}}}});
+  const hl=mo.slice(-6),lr=hl[hl.length-1]?.revenue||40000,fl=['2018-09','2018-10','2018-11','2018-12','2019-01','2019-02'],fr=[lr,lr*1.05,lr*1.1,lr*1.16,lr*1.22,lr*1.28];
+  mk('cognosForecast',{type:'line',data:{labels:[...hl.map(r=>r.month),...fl],datasets:[{label:'Historical',data:[...hl.map(r=>r.revenue),...Array(fl.length).fill(null)],borderColor:CYAN,fill:false,tension:.4,pointRadius:3},{label:'Forecast',data:[...Array(hl.length-1).fill(null),lr,...fr.slice(1)],borderColor:GREEN,borderDash:[6,3],fill:false,tension:.4,pointRadius:3}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,color:'#7a9bb5'}}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5',callback:v=>'₹'+Number(v).toLocaleString()}}}}});
+}
+async function runPrediction(){const btn=document.querySelector('.btn-predict');btn.innerHTML='<span class="spinner"></span>RUNNING…';btn.disabled=true;try{const d=await(await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category:document.getElementById('pred-cat').value,payment_type:document.getElementById('pred-pay').value,installments:document.getElementById('pred-inst').value,state:document.getElementById('pred-state').value})})).json();document.getElementById('pred-result-val').textContent=`₹ ${d.predicted}`;document.getElementById('pred-conf').textContent=`95% CI: ₹${d.ci_low} – ₹${d.ci_high} | ${d.model}`;document.getElementById('pred-result').classList.add('show')}catch(e){showToast('Prediction failed','error')}btn.innerHTML='RUN XGBOOST PREDICTION →';btn.disabled=false}
+// NEW DATA
+function handleDrag(e,on){e.preventDefault();document.getElementById('upload-zone').classList.toggle('dragover',on)}
+function handleDrop(e){e.preventDefault();document.getElementById('upload-zone').classList.remove('dragover');const f=e.dataTransfer.files[0];if(f)processFile(f)}
+function handleFileSelect(e){const f=e.target.files[0];if(f)processFile(f)}
+async function processFile(file){
+  if(!file.name.endsWith('.csv')){showToast('Upload a CSV file','error');return}
+  document.getElementById('upload-title').innerHTML='<span class="spinner"></span>Analysing dataset…';
+  const fd=new FormData();fd.append('file',file);
+  try{const d=await(await fetch('/api/upload_dataset',{method:'POST',body:fd})).json();
+    if(!d.ok){showToast(d.msg,'error');document.getElementById('upload-title').textContent='Drop CSV here or click to browse';return}
+    document.getElementById('upload-title').textContent='✓ '+file.name;
+    document.getElementById('upload-sub').textContent=`${d.rows.toLocaleString()} rows × ${d.cols} columns · ${d.numeric_cols.length} numeric`;
+    const cols=d.columns,rows=d.preview;
+    document.getElementById('preview-table').innerHTML=`<thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${r[c]??''}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    document.getElementById('preview-stats').textContent=`Preview: 5 of ${d.rows.toLocaleString()} rows`;
+    document.getElementById('preview-section').style.display='block';
+    const tsel=document.getElementById('target-col'),fsel=document.getElementById('feature-cols');
+    tsel.innerHTML=d.numeric_cols.map(c=>`<option value="${c}">${c}</option>`).join('');
+    fsel.innerHTML=d.columns.map(c=>`<option value="${c}">${c}</option>`).join('');
+    document.getElementById('config-section').style.display='grid';
+    document.getElementById('train-section').style.display='block';
+    showToast(`Loaded: ${d.rows.toLocaleString()} rows`);
+  }catch(e){showToast('Upload failed: '+e.message,'error');document.getElementById('upload-title').textContent='Drop CSV here or click to browse'}
+}
+async function trainModel(){
+  const target=document.getElementById('target-col').value;
+  const features=[...document.getElementById('feature-cols').selectedOptions].map(o=>o.value).filter(f=>f!==target);
+  if(!target){showToast('Select a target column','error');return}
+  if(!features.length){showToast('Select at least one feature','error');return}
+  const btn=document.getElementById('btn-train');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>TRAINING XGBOOST… (15–30s)';
+  document.getElementById('results-section').classList.remove('show');
+  try{const d=await(await fetch('/api/train_xgboost',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target,features,n_estimators:+document.getElementById('xgb-n').value,max_depth:+document.getElementById('xgb-depth').value,learning_rate:+document.getElementById('xgb-lr').value})})).json();
+    if(!d.ok){showToast(d.msg,'error');return}
+    document.getElementById('res-r2').textContent=d.r2.toFixed(4);document.getElementById('res-rmse').textContent=d.rmse.toFixed(4);document.getElementById('res-mae').textContent=d.mae.toFixed(4);document.getElementById('res-cv').textContent=d.cv_mean.toFixed(4)+'±'+d.cv_std.toFixed(4);
+    document.getElementById('results-badge').textContent=`Trained on ${d.rows_trained.toLocaleString()} · Tested on ${d.rows_tested.toLocaleString()} rows`;
+    document.getElementById('cv-scores-display').innerHTML=d.cv_scores.map((s,i)=>`<div style="padding:10px 18px;background:rgba(0,200,255,0.08);border:1px solid var(--border);border-radius:8px;text-align:center"><div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-bottom:4px">FOLD ${i+1}</div><div style="font-family:var(--font-head);font-size:17px;color:var(--cyan)">${s.toFixed(4)}</div></div>`).join('');
+    const fi=d.feature_importance,fk=Object.keys(fi),fv=Object.values(fi);
+    mk('newFiChart',{type:'bar',indexAxis:'y',data:{labels:fk,datasets:[{data:fv,backgroundColor:CYAN+'bb',borderRadius:4}]},options:{...CD,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}},y:{grid:{display:false},ticks:{color:'#7a9bb5'}}}}});
+    const avp=d.actual_vs_predicted,ac=avp.map(p=>p.actual),pr=avp.map(p=>p.predicted),mn=Math.min(...ac,...pr),mx=Math.max(...ac,...pr);
+    mk('newAvPChart',{type:'scatter',data:{datasets:[{label:'Actual vs Predicted',data:avp.map(p=>({x:p.actual,y:p.predicted})),pointBackgroundColor:CYAN+'aa',pointRadius:4,showLine:false},{label:'Perfect Fit',data:[{x:mn,y:mn},{x:mx,y:mx}],type:'line',borderColor:GOLD+'88',borderDash:[5,5],pointRadius:0}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,color:'#7a9bb5'}}},scales:{x:{title:{display:true,text:'Actual',color:'#7a9bb5'},grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}},y:{title:{display:true,text:'Predicted',color:'#7a9bb5'},grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a9bb5'}}}}});
+    document.getElementById('results-section').classList.add('show');showToast('Training complete! R²='+d.r2.toFixed(4));
+  }catch(e){showToast('Training failed: '+e.message,'error')}
+  btn.disabled=false;btn.innerHTML='🚀 TRAIN XGBOOST MODEL';
+}
+// CHATBOT
+let chatHistory=[];
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px'}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}}
+function sendChip(el){document.getElementById('chat-input').value=el.textContent;sendMessage()}
+function clearChat(){chatHistory=[];document.getElementById('chat-messages').innerHTML=`<div class="msg bot"><div class="msg-avatar">🤖</div><div><div class="msg-bubble">Chat cleared. Ask me anything about your e-commerce data!</div><div class="msg-time">Just now</div></div></div>`}
+function renderMarkdown(text) {
+  if (!text) return '';
+  let out = text;
+
+  // Markdown tables  |h1|h2| / |---|---| / |v1|v2|
+  out = out.replace(/\|(.+)\|\n\|[-|: ]+\|\n((?:\|.+\|\n?)+)/g, function(_, hdr, body) {
+    const ths = hdr.split('|').filter(c => c.trim())
+      .map(c => `<th style="padding:7px 14px;border-bottom:2px solid rgba(0,200,255,0.4);color:var(--cyan);font-family:var(--font-mono);font-size:11px;letter-spacing:1px;white-space:nowrap">${c.trim()}</th>`).join('');
+    const trs = body.trim().split('\n').map(row => {
+      const tds = row.split('|').filter(c => c.trim())
+        .map(c => `<td style="padding:7px 14px;border-bottom:1px solid rgba(255,255,255,0.05);font-family:var(--font-mono);font-size:12px">${c.trim()}</td>`).join('');
+      return `<tr>${tds}</tr>`;
+    }).join('');
+    return `<div style="overflow-x:auto;margin:12px 0;border-radius:8px;overflow:hidden;border:1px solid rgba(0,200,255,0.15)"><table style="border-collapse:collapse;width:100%;background:rgba(0,200,255,0.04)"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+  });
+
+  // Bold **text**
+  out = out.replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--cyan)">$1</strong>');
+
+  // Numbered list: lines starting with "1. " "2. " etc
+  out = out.replace(/^(\d+)\.\s+(.+)$/gm, '<div style="display:flex;gap:10px;margin:5px 0 5px 8px"><span style="color:var(--gold);font-family:var(--font-mono);font-weight:700;min-width:20px;flex-shrink:0">$1.</span><span>$2</span></div>');
+
+  // Bullet list: lines starting with - or •
+  out = out.replace(/^[-•]\s+(.+)$/gm, '<div style="display:flex;gap:8px;margin:4px 0 4px 8px"><span style="color:var(--cyan);flex-shrink:0;margin-top:1px">▸</span><span>$1</span></div>');
+
+  // Inline code `code`
+  out = out.replace(/`([^`]+)`/g, '<code style="background:rgba(0,200,255,0.12);padding:1px 6px;border-radius:4px;font-family:var(--font-mono);font-size:12px;color:var(--cyan2)">$1</code>');
+
+  // Italics *text*
+  out = out.replace(/\*([^*]+)\*/g, '<em style="color:var(--muted)">$1</em>');
+
+  // Line breaks
+  out = out.replace(/\n/g, '<br>');
+  return out;
+}
+function appendMsg(role,text){
+  const msgs=document.getElementById('chat-messages');
+  const isBot=role==='assistant';
+  const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const el=document.createElement('div');
+  el.className=`msg ${isBot?'bot':'user'}`;
+  const rendered = isBot ? renderMarkdown(text) : text.replace(/\n/g,'<br>');
+  el.innerHTML=`<div class="msg-avatar">${isBot?'🤖':_initials}</div><div><div class="msg-bubble">${rendered}</div><div class="msg-time">${t}</div></div>`;
+  msgs.appendChild(el);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+function showTyping(){const msgs=document.getElementById('chat-messages');const el=document.createElement('div');el.className='msg bot';el.id='typing';el.innerHTML=`<div class="msg-avatar">🤖</div><div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;msgs.appendChild(el);msgs.scrollTop=msgs.scrollHeight}
+function removeTyping(){const el=document.getElementById('typing');if(el)el.remove()}
+async function sendMessage(){
+  const inp=document.getElementById('chat-input'),text=inp.value.trim();
+  if(!text)return;
+  inp.value='';inp.style.height='auto';
+  const btn=document.getElementById('chat-send');btn.disabled=true;
+  appendMsg('user',text);chatHistory.push({role:'user',content:text});showTyping();
+  try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatHistory})});const d=await r.json();removeTyping();
+    if(d.ok){appendMsg('assistant',d.reply);chatHistory.push({role:'assistant',content:d.reply})}
+    else{appendMsg('assistant','⚠️ '+d.msg);showToast(d.msg,'error')}
+  }catch(e){removeTyping();appendMsg('assistant','⚠️ Network error — is Flask running?');showToast('Network error','error')}
+  btn.disabled=false;
+}
+async function loadAIStatus(){
+  try{
+    const d=await(await fetch('/api/chat_status')).json();
+    document.getElementById('ai-mode-text').textContent=d.mode;
+    const badge=document.getElementById('ai-status-badge');
+    if(d.transformer_ready){
+      badge.style.background='rgba(0,200,255,0.1)';
+      badge.style.borderColor='rgba(0,200,255,0.4)';
+      badge.querySelector('.'+badge.querySelector('[style*="color:var(--green)"]'?'':'x')).style.color='var(--cyan)';
+    }
+  }catch(e){}
+}
+</script>
+</body>
+</html>
